@@ -14,6 +14,8 @@ import androidx.room.Room
 import com.databank.app.data.DataBankDatabase
 import com.databank.app.data.SimBalance
 import com.databank.app.data.parseRemainingGb
+import com.databank.app.data.latestBalanceSnapshots
+import com.databank.app.data.totalLatestRecordedGb
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -34,7 +36,8 @@ class MainActivity : ComponentActivity() {
                 var operator by remember { mutableStateOf("Jio") }
                 var gb by remember { mutableStateOf("") }
                 var message by remember { mutableStateOf("") }
-                val total = records.sumOf { it.remainingGb }
+                val currentSnapshots = latestBalanceSnapshots(records)
+                val total = totalLatestRecordedGb(records)
 
                 Column(
                     Modifier.fillMaxSize().padding(20.dp),
@@ -42,7 +45,7 @@ class MainActivity : ComponentActivity() {
                 ) {
                     Text("DataBank", style = MaterialTheme.typography.headlineMedium)
                     Text("SIM data tracker · Version 0.2.0")
-                    Text("Recorded balance total: %.2f GB".format(total),
+                    Text("Latest recorded balance total: %.2f GB".format(total),
                         style = MaterialTheme.typography.titleLarge)
                     Text("Add a SIM balance (manual entry)")
                     OutlinedTextField(label, { label = it }, label = { Text("SIM label / number nickname") }, modifier = Modifier.fillMaxWidth())
@@ -70,13 +73,14 @@ class MainActivity : ComponentActivity() {
                     if (message.isNotBlank()) Text(message, color = MaterialTheme.colorScheme.secondary)
                     Text("Saved records", style = MaterialTheme.typography.titleMedium)
                     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(records, key = { it.id }) { record ->
+                        items(currentSnapshots, key = { it.id }) { record ->
                             Card(Modifier.fillMaxWidth()) {
                                 Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                                     Column(Modifier.weight(1f)) {
                                         Text(record.simLabel, style = MaterialTheme.typography.titleMedium)
                                         Text(record.operator)
-                                        Text("%.2f GB · manually recorded".format(record.remainingGb))
+                                        Text("%.2f GB · latest manual snapshot".format(record.remainingGb))
+                                        Text(java.text.DateFormat.getDateTimeInstance().format(java.util.Date(record.recordedAt)), style = MaterialTheme.typography.bodySmall)
                                     }
                                     TextButton(onClick = { scope.launch { db.simBalanceDao().deleteById(record.id) } }) {
                                         Text("Delete")
