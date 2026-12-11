@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import androidx.room.Room
 import com.databank.app.data.DataBankDatabase
 import com.databank.app.data.SimBalance
+import com.databank.app.data.parseRemainingGb
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -52,8 +53,8 @@ class MainActivity : ComponentActivity() {
                     }
                     OutlinedTextField(gb, { gb = it }, label = { Text("Remaining data in GB") }, modifier = Modifier.fillMaxWidth())
                     Button(onClick = {
-                        val amount = gb.toDoubleOrNull()
-                        if (label.isBlank() || amount == null || amount < 0.0) {
+                        val amount = parseRemainingGb(gb)
+                        if (label.isBlank() || amount == null) {
                             message = "Enter a SIM label and a valid non-negative GB amount."
                         } else {
                             scope.launch {
