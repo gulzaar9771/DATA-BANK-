@@ -1,0 +1,96 @@
+package com.databank.app
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.room.Room
+import com.databank.app.data.DataBankDatabase
+import com.databank.app.data.SimBalance
+import kotlinx.coroutines.launch
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val db = Room.databaseBuilder(
+            applicationContext,
+            DataBankDatabase::class.java,
+            "databank.db"
+        ).build()
+
+        setContent {
+            MaterialTheme {
+                val scope = rememberCoroutineScope()
+                val records by db.simBalanceDao().observeAll()
+                    .collectAsState(initial = emptyList())
+                var label by remember { mutableStateOf("") }
+                var operator by remember { mutableStateOf("Jio") }
+                var gb by remember { mutableStateOf("") }
+                var message by remember { mutableStateOf("") }
+                val total = records.sumOf { it.remainingGb }
+
+                Column(
+                    Modifier.fillMaxSize().padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text("DataBank", style = MaterialTheme.typography.headlineMedium)
+                    Text("SIM data tracker · Version 0.2.0")
+                    Text("Recorded balance total: %.2f GB".format(total),
+                        style = MaterialTheme.typography.titleLarge)
+                    Text("Add a SIM balance (manual entry)")
+                    OutlinedTextField(label, { label = it }, label = { Text("SIM label / number nickname") }, modifier = Modifier.fillMaxWidth())
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("Jio", "Airtel", "Vi", "BSNL", "Other").forEach {
+                            FilterChip(selected = operator == it, onClick = { operator = it }, label = { Text(it) })
+                        }
+                    }
+                    OutlinedTextField(gb, { gb = it }, label = { Text("Remaining data in GB") }, modifier = Modifier.fillMaxWidth())
+                    Button(onClick = {
+                        val amount = gb.toDoubleOrNull()
+                        if (label.isBlank() || amount == null || amount < 0.0) {
+                            message = "Enter a SIM label and a valid non-negative GB amount."
+                        } else {
+                            scope.launch {
+                                db.simBalanceDao().insert(SimBalance(
+                                    simLabel = label.trim(),
+                                    operator = operator,
+                                    remainingGb = amount
+                                ))
+                                label = ""; gb = ""; message = "Balance record saved on this phone."
+                            }
+                        }
+                    }, modifier = Modifier.fillMaxWidth()) { Text("Save balance record") }
+                    if (message.isNotBlank()) Text(message, color = MaterialTheme.colorScheme.secondary)
+                    Text("Saved records", style = MaterialTheme.typography.titleMedium)
+                    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(records, key = { it.id }) { record ->
+                            Card(Modifier.fillMaxWidth()) {
+                                Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text(record.simLabel, style = MaterialTheme.typography.titleMedium)
+                                        Text(record.operator)
+                                        Text("%.2f GB · manually recorded".format(record.remainingGb))
+                                    }
+                                    TextButton(onClick = { scope.launch { db.simBalanceDao().deleteById(record.id) } }) {
+                                        Text("Delete")
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Text(
+                        "Important: these are user-entered records, not live operator balances or transferable internet data.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
+        }
+    }
+}
