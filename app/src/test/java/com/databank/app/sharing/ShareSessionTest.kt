@@ -5,14 +5,14 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class ShareSessionTest {
-    private fun acceptedRequest(): ShareRequest {
+    private fun acceptedRequest(expiresAt: Long = 5_000L): ShareRequest {
         val pending = createShareRequest(
             requestId = "request-1",
             senderDeviceId = "sender",
             receiverDeviceId = "receiver",
             requestedBytes = 1_000L,
             createdAt = 100L,
-            expiresAt = 5_000L
+            expiresAt = expiresAt
         )!!
         return transitionShareRequest(pending, ShareRequestAction.ACCEPT, 200L)!!
     }
@@ -30,9 +30,16 @@ class ShareSessionTest {
         assertNull(createShareSession("s", pending, 20L, 1_000L))
     }
 
+    @Test fun acceptedRequestCanStartSessionAfterItsPendingDeadline() {
+        val accepted = acceptedRequest(expiresAt = 500L)
+        val started = createShareSession("s", accepted, 700L, 2_000L)
+        assertEquals(700L, started?.startedAt)
+    }
+
     @Test fun rejectsInvalidSessionWindow() {
         assertNull(createShareSession(" ", acceptedRequest(), 300L, 2_000L))
         assertNull(createShareSession("s", acceptedRequest(), 300L, 300L))
+        assertNull(createShareSession("s", acceptedRequest(), 99L, 2_000L))
     }
 
     @Test fun accountsBytesWithoutExceedingApprovedLimit() {
