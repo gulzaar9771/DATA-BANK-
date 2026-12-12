@@ -20,8 +20,8 @@ interface SimBalanceDao {
     @Query("""
         SELECT EXISTS(
             SELECT 1 FROM sim_balances
-            WHERE simLabel = :simLabel
-              AND operator = :operator
+            WHERE lower(trim(simLabel)) = lower(trim(:simLabel))
+              AND lower(trim(operator)) = lower(trim(:operator))
               AND remainingGb = :remainingGb
               AND recordedAt = :recordedAt
         )
