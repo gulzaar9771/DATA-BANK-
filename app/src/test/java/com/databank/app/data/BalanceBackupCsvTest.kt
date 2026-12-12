@@ -2,6 +2,7 @@ package com.databank.app.data
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
+import java.io.ByteArrayInputStream
 import org.junit.Test
 
 class BalanceBackupCsvTest {
@@ -41,6 +42,14 @@ class BalanceBackupCsvTest {
         }
         assertThrows(IllegalArgumentException::class.java) {
             BalanceBackupCsv.decode(header + "\"SIM,Jio,1.0,10")
+        }
+    }
+
+    @Test
+    fun rejectsOversizedInputWhileReadingStream() {
+        val oversized = ByteArrayInputStream(ByteArray(5_000_001) { 'x'.code.toByte() })
+        assertThrows(IllegalArgumentException::class.java) {
+            BalanceBackupCsv.decode(oversized)
         }
     }
 
