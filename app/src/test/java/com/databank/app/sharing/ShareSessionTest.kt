@@ -1,0 +1,71 @@
+package com.databank.app.sharing
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class ShareSessionTest {
+    private fun acceptedRequest(): ShareRequest {
+        val pending = createShareRequest(
+            requestId = "request-1",
+            senderDeviceId = "sender",
+            receiverDeviceId = "receiver",
+            requestedBytes = 1_000L,
+            createdAt = 100L,
+            expiresAt = 5_000L
+        )!!
+        return transitionShareRequest(pending, ShareRequestAction.ACCEPT, 200L)!!
+    }
+
+    private fun session(expiresAt: Long = 2_000L) =
+        createShareSession(
+            sessionId = "session-1",
+            request = acceptedRequest(),
+            now = 300L,
+            sessionExpiresAt = expiresAt
+        )!!
+
+    @Test fun onlyAcceptedRequestsCanStartASession() {
+        val pending = createShareRequest("r", "a", "b", 100L, 10L, 500L)!!
+        assertNull(createShareSession("s", pending, 20L, 1_000L))
+    }
+
+    @Test fun rejectsInvalidSessionWindow() {
+        assertNull(createShareSession(" ", acceptedRequest(), 300L, 2_000L))
+        assertNull(createShareSession("s", acceptedRequest(), 300L, 300L))
+    }
+
+    @Test fun accountsBytesWithoutExceedingApprovedLimit() {
+        val updated = recordTransferredBytes(session(), 400L, 500L)!!
+        assertEquals(400L, updated.transferredBytes)
+        assertEquals(600L, updated.remainingBytes)
+        assertEquals(ShareSessionStatus.ACTIVE, updated.status)
+        assertNull(recordTransferredBytes(updated, 601L, 600L))
+    }
+
+    @Test fun reachingApprovedLimitCompletesSession() {
+        val completed = recordTransferredBytes(session(), 1_000L, 500L)!!
+        assertEquals(ShareSessionStatus.COMPLETED, completed.status)
+        assertEquals(0L, completed.remainingBytes)
+        assertNull(recordTransferredBytes(completed, 1L, 600L))
+    }
+
+    @Test fun expiryBoundaryStopsFurtherAccounting() {
+        val expired = recordTransferredBytes(session(expiresAt = 1_000L), 10L, 1_000L)!!
+        assertEquals(ShareSessionStatus.EXPIRED, expired.status)
+        assertEquals(0L, expired.transferredBytes)
+        assertNull(recordTransferredBytes(expired, 1L, 1_001L))
+    }
+
+    @Test fun senderCanRevokeAnActiveSessionImmediately() {
+        val revoked = revokeShareSession(session())!!
+        assertEquals(ShareSessionStatus.REVOKED, revoked.status)
+        assertNull(recordTransferredBytes(revoked, 1L, 400L))
+        assertNull(revokeShareSession(revoked))
+    }
+
+    @Test fun rejectsZeroAndNegativeAccountingUpdates() {
+        assertNull(recordTransferredBytes(session(), 0L, 400L))
+        assertNull(recordTransferredBytes(session(), -1L, 400L))
+    }
+}
