@@ -45,14 +45,16 @@ fun createShareRequest(
 }
 
 /**
- * Returns null for an action that is not valid for the current state.
- * Pending requests expire at the expiry boundary, before any action is applied.
+ * Returns null for an invalid action/time. Pending requests expire at the
+ * expiry boundary. An accepted request can only be revoked by its owner.
  */
 fun transitionShareRequest(
     request: ShareRequest,
     action: ShareRequestAction,
     now: Long
 ): ShareRequest? {
+    if (now < request.createdAt || now < 0L) return null
+
     if (request.status == ShareRequestStatus.PENDING && now >= request.expiresAt) {
         return request.copy(status = ShareRequestStatus.EXPIRED)
     }
