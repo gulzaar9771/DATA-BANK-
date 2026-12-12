@@ -40,6 +40,10 @@ class MainActivity : ComponentActivity() {
                 var operator by remember { mutableStateOf("Jio") }
                 var gb by remember { mutableStateOf("") }
                 var message by remember { mutableStateOf("") }
+                var editingRecord by remember { mutableStateOf<SimBalance?>(null) }
+                var editLabel by remember { mutableStateOf("") }
+                var editOperator by remember { mutableStateOf("") }
+                var editGb by remember { mutableStateOf("") }
                 val total = totalLatestRecordedGb(records)
                 val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
                     if (uri != null) scope.launch {
@@ -64,6 +68,59 @@ class MainActivity : ComponentActivity() {
                         }.onSuccess { count -> message = "Restored $count records. Existing records were kept." }
                          .onFailure { message = "Restore failed: ${it.message ?: "invalid backup file"}" }
                     }
+                }
+
+                editingRecord?.let { record ->
+                    AlertDialog(
+                        onDismissRequest = { editingRecord = null },
+                        title = { Text("Edit SIM record") },
+                        text = {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedTextField(
+                                    value = editLabel,
+                                    onValueChange = { editLabel = it },
+                                    label = { Text("SIM label") },
+                                    singleLine = true
+                                )
+                                OutlinedTextField(
+                                    value = editOperator,
+                                    onValueChange = { editOperator = it },
+                                    label = { Text("Operator") },
+                                    singleLine = true
+                                )
+                                OutlinedTextField(
+                                    value = editGb,
+                                    onValueChange = { editGb = it },
+                                    label = { Text("Remaining data in GB") },
+                                    singleLine = true
+                                )
+                                Text("Original record date and time will be preserved.", style = MaterialTheme.typography.bodySmall)
+                            }
+                        },
+                        confirmButton = {
+                            TextButton(onClick = {
+                                val amount = parseRemainingGb(editGb)
+                                if (editLabel.isBlank() || editOperator.isBlank() || amount == null) {
+                                    message = "Enter a SIM label, operator and valid non-negative GB amount."
+                                } else {
+                                    scope.launch {
+                                        db.simBalanceDao().update(
+                                            record.copy(
+                                                simLabel = editLabel.trim(),
+                                                operator = editOperator.trim(),
+                                                remainingGb = amount
+                                            )
+                                        )
+                                        editingRecord = null
+                                        message = "Record updated. Original date and time were kept."
+                                    }
+                                }
+                            }) { Text("Save changes") }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { editingRecord = null }) { Text("Cancel") }
+                        }
+                    )
                 }
 
                 Column(
@@ -115,8 +172,16 @@ class MainActivity : ComponentActivity() {
                                         Text("%.2f GB · saved snapshot".format(record.remainingGb))
                                         Text(java.text.DateFormat.getDateTimeInstance().format(java.util.Date(record.recordedAt)), style = MaterialTheme.typography.bodySmall)
                                     }
-                                    TextButton(onClick = { scope.launch { db.simBalanceDao().deleteById(record.id) } }) {
-                                        Text("Delete")
+                                    Column {
+                                        TextButton(onClick = {
+                                            editingRecord = record
+                                            editLabel = record.simLabel
+                                            editOperator = record.operator
+                                            editGb = record.remainingGb.toString()
+                                        }) { Text("Edit") }
+                                        TextButton(onClick = { scope.launch { db.simBalanceDao().deleteById(record.id) } }) {
+                                            Text("Delete")
+                                        }
                                     }
                                 }
                             }
