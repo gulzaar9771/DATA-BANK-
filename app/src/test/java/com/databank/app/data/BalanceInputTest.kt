@@ -6,7 +6,7 @@ import org.junit.Test
 
 class BalanceInputTest {
     @Test fun parsesValidNonNegativeGb() {
-        assertEquals(12.5, parseRemainingGb(" 12.5 "), 0.000001)
+        assertEquals(12.5, parseRemainingGb(" 12.5 ")!!, 0.000001)
         assertEquals(0.0, parseRemainingGb("0")!!, 0.000001)
     }
 
