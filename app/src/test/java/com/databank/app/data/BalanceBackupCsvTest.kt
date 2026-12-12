@@ -29,4 +29,26 @@ class BalanceBackupCsvTest {
             BalanceBackupCsv.decode(invalid)
         }
     }
+
+    @Test
+    fun rejectsMalformedCsvQuoting() {
+        val header = "databank_backup_v1,simLabel,operator,remainingGb,recordedAt\n"
+        assertThrows(IllegalArgumentException::class.java) {
+            BalanceBackupCsv.decode(header + "SI\"M,Jio,1.0,10")
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            BalanceBackupCsv.decode(header + "\"SIM\"extra,Jio,1.0,10")
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            BalanceBackupCsv.decode(header + "\"SIM,Jio,1.0,10")
+        }
+    }
+
+    @Test
+    fun acceptsHeaderOnlyEmptyBackup() {
+        val restored = BalanceBackupCsv.decode(
+            "databank_backup_v1,simLabel,operator,remainingGb,recordedAt\n"
+        )
+        assertEquals(emptyList<SimBalance>(), restored)
+    }
 }
