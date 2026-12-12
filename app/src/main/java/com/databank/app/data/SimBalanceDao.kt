@@ -11,6 +11,9 @@ interface SimBalanceDao {
     @Query("SELECT * FROM sim_balances ORDER BY recordedAt DESC")
     fun observeAll(): Flow<List<SimBalance>>
 
+    @Query("SELECT * FROM sim_balances")
+    suspend fun getAllOnce(): List<SimBalance>
+
     @Insert
     suspend fun insert(balance: SimBalance)
 
