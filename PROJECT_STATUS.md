@@ -9,7 +9,7 @@
 - Edit SIM label, operator, and GB while preserving the original recorded timestamp.
 - Summary uses the latest snapshot per normalized operator + SIM label rather than adding old and new snapshots together.
 - CSV export and restore using a versioned format, with field validation, file-size/record-count limits, and malformed-quote rejection.
-- CSV restore preserves timestamps, assigns fresh local IDs, and keeps existing history.
+- CSV restore preserves timestamps, assigns fresh local IDs, and keeps existing history. Duplicate detection now treats SIM labels and operator names as equal despite case differences or surrounding whitespace, while still checking GB value and timestamp.
 - Sharing-domain models for consent requests and local session safety limits, including device-role checks, expiry, byte caps, and revocation.
 - Unit tests for balance summaries, backup round-trip, malformed/invalid backup input, empty backups, request validation, authorization, expiry, byte caps, and session revocation.
 - Firebase remains excluded.
@@ -23,11 +23,11 @@
 - Production authentication or a remote backend for device pairing.
 
 ## Verification
-- Latest verified commit: 2f8cb0266bb0d2fc80fa741353af492ae1b23c10.
-- GitHub Actions run 48953112105 completed successfully.
-- Unit-test step: success.
-- Debug APK assembly: success.
-- APK upload: success; artifact name `databank-debug-apk`, about 8.8 MB, available until 2026-12-26.
+- Latest verified commit at status-file update: dda76016a1cdc4323b513a24f2e5d26d66fa3df5.
+- GitHub Actions run 48954061560 completed successfully after the balance input test assertion was fixed. A subsequent restore-duplicate normalization change has been committed and its CI run is pending.
+- Run 48954061560 unit-test step: success.
+- Run 48954061560 Debug APK assembly: success.
+- Run 48954061560 APK upload: success. Check that run's Artifacts section for the current download and expiry.
 - This is CI build/unit-test verification, not a real-device/emulator test or a security audit.
 - The displayed total is based on manually entered records, not a carrier-verified pooled balance.
 
