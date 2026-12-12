@@ -12,7 +12,7 @@ Version 0.2.0 is an offline-first SIM balance notebook:
 - Delete an incorrect record.
 - Show the latest balance snapshot per SIM identity, rather than adding old and new snapshots together.
 - Export history to a versioned CSV backup and restore from a supported CSV file.
-- Restore adds imported records and keeps existing history; imported records receive fresh local database IDs while retaining their recorded timestamps.
+- Restore adds imported records and keeps existing history; imported records receive fresh local database IDs while retaining their recorded timestamps. Exact duplicates are skipped using trimmed, case-insensitive SIM label and operator matching plus the recorded GB value and timestamp.
 - Sharing-domain models describe consent, expiry, byte limits, and revocation; they are local safety logic only and do not connect devices.
 - No account, cloud server, or paid service is required for local tracking and file backup.
 
@@ -31,7 +31,7 @@ A remote phone cannot receive internet through the app if it has absolutely no n
 
 Open the repository in Android Studio (JDK 17). The Android application module is app/. GitHub Actions runs unit tests and assembles a debug APK.
 
-Latest verified run: [GitHub Actions #41](https://github.com/gulzaar9771/DATA-BANK-/actions/runs/48953112105) — unit tests, Debug APK assembly, and artifact upload all succeeded. Artifact: `databank-debug-apk` (about 8.8 MB), retained until 2026-12-26. This verifies CI build/tests, not real-device testing.
+Latest verified run: [GitHub Actions #50](https://github.com/gulzaar9771/DATA-BANK-/actions/runs/48954061560) — unit tests, Debug APK assembly, and artifact upload all succeeded after the nullable balance-test assertion was corrected. This verifies CI build/tests, not real-device testing. Check the run's Artifacts section for the current APK download and expiry.
 
 ## Privacy and safety
 
