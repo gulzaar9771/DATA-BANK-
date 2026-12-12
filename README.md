@@ -8,30 +8,34 @@ Version 0.2.0 starts with an offline-first SIM balance notebook:
 - Add a SIM label, operator, and remaining-data amount.
 - Store records locally with Room.
 - View saved records and delete incorrect entries.
-- No account, cloud server, or paid service is required for this local feature.
+- Show the latest balance snapshot per SIM identity, rather than adding old and new snapshots together.
+- Sharing-domain models describe consent, expiry, byte limits, and revocation; they are local safety logic only and do not connect devices.
+- No account, cloud server, or paid service is required for the local tracking feature.
 
 **Important:** balances are manually entered records. They are not live Jio/Airtel balances, do not reserve or bank operator data, and cannot be transferred or redeemed as GB.
 
 ## Long-term direction
 
-1. SIM inventory and balance history.
-2. Consent-based sharing requests between distant devices, when both devices have a working network path.
-3. A relay/VPN-based sharing prototype, subject to Android, carrier-plan, security, and server-cost constraints.
+1. Improve SIM inventory, balance history, and local backup/restore.
+2. Add authenticated consent-based sharing requests between distant devices, when both devices have a working network path.
+3. Build a relay/VPN-based sharing prototype only after secure pairing, Android permission flows, and carrier-plan checks.
 4. Operator-authorized data banking only if a carrier provides a supported commercial/API mechanism.
 
 A remote phone cannot receive internet through the app if it has absolutely no network path to reach the DataBank service. A relay server also cannot turn unused prepaid GB into stored GB. These are network/operator constraints, not missing Android permissions.
 
-## Build
+## Build and verification
 
-Open the repository in Android Studio (JDK 17). The Android application module is app/. CI is configured to run unit tests and assemble a debug APK. No Gradle wrapper is currently committed; CI uses its installed Gradle distribution.
+Open the repository in Android Studio (JDK 17). The Android application module is app/. CI uses its installed Gradle distribution to run unit tests and assemble a debug APK.
+
+Latest verified GitHub Actions run: 48951281654 — unit tests, Debug APK assembly, and artifact upload all succeeded. The databank-debug-apk artifact is retained until 2026-12-26. This verifies CI build/tests, not real-device testing.
 
 ## Privacy and safety
 
 - Firebase is intentionally excluded.
-- Do not collect phone numbers, passwords, OTPs, or operator account credentials.
+- Do not collect phone numbers, passwords, OTPs, SIM PINs, or operator account credentials.
 - Any future sharing feature must require explicit consent from both device owners, show data-use estimates, and support immediate disconnect.
 - PostHog is not integrated yet. Analytics should be added only after reviewing the events and privacy implications.
 
 ## Current limitations
 
-No remote sharing, VPN tunnel, live operator balance lookup, GB banking, or carrier integration is implemented in this version. Build and device testing results must be reported separately; do not assume a successful build until CI completes.
+No remote sharing, VPN tunnel, live operator balance lookup, GB banking, or carrier integration is implemented in this version. A successful CI build is not proof of real-device compatibility or production readiness.
