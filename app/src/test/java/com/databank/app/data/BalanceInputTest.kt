@@ -5,14 +5,21 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class BalanceInputTest {
-    @Test fun acceptsValidNonNegativeValues() {
-        assertEquals(2.5, parseRemainingGb("2.5")!!, 0.000001)
-        assertEquals(0.0, parseRemainingGb(" 0 ")!!, 0.000001)
+    @Test fun parsesValidNonNegativeGb() {
+        assertEquals(12.5, parseRemainingGb(" 12.5 "), 0.000001)
+        assertEquals(0.0, parseRemainingGb("0")!!, 0.000001)
     }
 
-    @Test fun rejectsInvalidValues() {
-        listOf("", "abc", "-1", "NaN", "Infinity", "-Infinity").forEach {
-            assertNull("Expected rejection for '$it'", parseRemainingGb(it))
-        }
+    @Test fun rejectsBlankNegativeAndNonNumericInput() {
+        assertNull(parseRemainingGb(""))
+        assertNull(parseRemainingGb("   "))
+        assertNull(parseRemainingGb("-0.1"))
+        assertNull(parseRemainingGb("abc"))
+    }
+
+    @Test fun rejectsNanAndInfiniteValues() {
+        assertNull(parseRemainingGb("NaN"))
+        assertNull(parseRemainingGb("Infinity"))
+        assertNull(parseRemainingGb("-Infinity"))
     }
 }
