@@ -60,7 +60,7 @@ class MainActivity : ComponentActivity() {
                     if (uri != null) scope.launch {
                         runCatching {
                             val imported = withContext(Dispatchers.IO) {
-                                contentResolver.openInputStream(uri)?.bufferedReader()?.use { BalanceBackupCsv.decode(it.readText()) }
+                                contentResolver.openInputStream(uri)?.use { BalanceBackupCsv.decode(it) }
                                     ?: error("Could not read the selected backup file.")
                             }
                             var added = 0
