@@ -14,7 +14,6 @@ import androidx.room.Room
 import com.databank.app.data.DataBankDatabase
 import com.databank.app.data.SimBalance
 import com.databank.app.data.parseRemainingGb
-import com.databank.app.data.latestBalanceSnapshots
 import com.databank.app.data.totalLatestRecordedGb
 import kotlinx.coroutines.launch
 
@@ -36,7 +35,6 @@ class MainActivity : ComponentActivity() {
                 var operator by remember { mutableStateOf("Jio") }
                 var gb by remember { mutableStateOf("") }
                 var message by remember { mutableStateOf("") }
-                val currentSnapshots = latestBalanceSnapshots(records)
                 val total = totalLatestRecordedGb(records)
 
                 Column(
@@ -71,15 +69,16 @@ class MainActivity : ComponentActivity() {
                         }
                     }, modifier = Modifier.fillMaxWidth()) { Text("Save balance record") }
                     if (message.isNotBlank()) Text(message, color = MaterialTheme.colorScheme.secondary)
-                    Text("Saved records", style = MaterialTheme.typography.titleMedium)
+                    Text("Balance history · ${records.size} records", style = MaterialTheme.typography.titleMedium)
+                    Text("All saved snapshots are shown below, newest first.", style = MaterialTheme.typography.bodySmall)
                     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(currentSnapshots, key = { it.id }) { record ->
+                        items(records, key = { it.id }) { record ->
                             Card(Modifier.fillMaxWidth()) {
                                 Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                                     Column(Modifier.weight(1f)) {
                                         Text(record.simLabel, style = MaterialTheme.typography.titleMedium)
                                         Text(record.operator)
-                                        Text("%.2f GB · latest manual snapshot".format(record.remainingGb))
+                                        Text("%.2f GB · saved snapshot".format(record.remainingGb))
                                         Text(java.text.DateFormat.getDateTimeInstance().format(java.util.Date(record.recordedAt)), style = MaterialTheme.typography.bodySmall)
                                     }
                                     TextButton(onClick = { scope.launch { db.simBalanceDao().deleteById(record.id) } }) {
