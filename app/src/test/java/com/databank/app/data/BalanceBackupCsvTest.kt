@@ -54,6 +54,21 @@ class BalanceBackupCsvTest {
     }
 
     @Test
+    fun restoreSkipsExistingAndRepeatedImportedSnapshots() {
+        val existing = listOf(
+            SimBalance(id = 1, simLabel = " Main ", operator = "Jio", remainingGb = 4.0, recordedAt = 100)
+        )
+        val imported = listOf(
+            SimBalance(simLabel = "main", operator = " JIO ", remainingGb = 4.0, recordedAt = 100),
+            SimBalance(simLabel = "Main", operator = "Jio", remainingGb = 2.0, recordedAt = 200),
+            SimBalance(simLabel = " Main ", operator = "jio", remainingGb = 2.0, recordedAt = 200)
+        )
+        val additions = recordsToRestore(existing, imported)
+        assertEquals(1, additions.size)
+        assertEquals(2.0, additions.single().remainingGb, 0.000001)
+    }
+
+    @Test
     fun acceptsHeaderOnlyEmptyBackup() {
         val restored = BalanceBackupCsv.decode(
             "databank_backup_v1,simLabel,operator,remainingGb,recordedAt\n"
