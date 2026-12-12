@@ -17,6 +17,22 @@ interface SimBalanceDao {
     @Insert
     suspend fun insertAll(balances: List<SimBalance>)
 
+    @Query("""
+        SELECT EXISTS(
+            SELECT 1 FROM sim_balances
+            WHERE simLabel = :simLabel
+              AND operator = :operator
+              AND remainingGb = :remainingGb
+              AND recordedAt = :recordedAt
+        )
+    """)
+    suspend fun hasExactSnapshot(
+        simLabel: String,
+        operator: String,
+        remainingGb: Double,
+        recordedAt: Long
+    ): Boolean
+
     @Update
     suspend fun update(balance: SimBalance)
 
