@@ -13,6 +13,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.room.Room
+import androidx.room.withTransaction
 import com.databank.app.data.DataBankDatabase
 import com.databank.app.data.BalanceBackupCsv
 import com.databank.app.data.SimBalance
@@ -63,20 +64,14 @@ class MainActivity : ComponentActivity() {
                                 contentResolver.openInputStream(uri)?.use { BalanceBackupCsv.decode(it) }
                                     ?: error("Could not read the selected backup file.")
                             }
-                            var added = 0
-                            var duplicates = 0
-                            imported.forEach { item ->
-                                val exists = db.simBalanceDao().hasExactSnapshot(
-                                    item.simLabel, item.operator, item.remainingGb, item.recordedAt
+                            val added = db.withTransaction {
+                                val additions = com.databank.app.data.recordsToRestore(
+                                    db.simBalanceDao().getAllOnce(), imported
                                 )
-                                if (exists) {
-                                    duplicates++
-                                } else {
-                                    db.simBalanceDao().insert(item)
-                                    added++
-                                }
+                                if (additions.isNotEmpty()) db.simBalanceDao().insertAll(additions)
+                                additions.size
                             }
-                            added to duplicates
+                            added to (imported.size - added)
                         }.onSuccess { (added, duplicates) ->
                             message = "Restore complete: $added new records added; $duplicates exact duplicates skipped."
                         }
