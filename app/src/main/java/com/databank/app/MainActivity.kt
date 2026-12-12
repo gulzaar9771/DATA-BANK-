@@ -2,6 +2,8 @@ package com.databank.app
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -12,10 +14,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.room.Room
 import com.databank.app.data.DataBankDatabase
+import com.databank.app.data.BalanceBackupCsv
 import com.databank.app.data.SimBalance
 import com.databank.app.data.parseRemainingGb
 import com.databank.app.data.totalLatestRecordedGb
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -36,6 +41,30 @@ class MainActivity : ComponentActivity() {
                 var gb by remember { mutableStateOf("") }
                 var message by remember { mutableStateOf("") }
                 val total = totalLatestRecordedGb(records)
+                val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
+                    if (uri != null) scope.launch {
+                        runCatching {
+                            withContext(Dispatchers.IO) {
+                                contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(BalanceBackupCsv.encode(records)) }
+                                    ?: error("Could not open the selected backup location.")
+                            }
+                        }.onSuccess { message = "Backup saved. Keep this CSV file somewhere safe." }
+                         .onFailure { message = "Backup failed: ${it.message ?: "unknown error"}" }
+                    }
+                }
+                val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+                    if (uri != null) scope.launch {
+                        runCatching {
+                            val imported = withContext(Dispatchers.IO) {
+                                contentResolver.openInputStream(uri)?.bufferedReader()?.use { BalanceBackupCsv.decode(it.readText()) }
+                                    ?: error("Could not read the selected backup file.")
+                            }
+                            db.simBalanceDao().insertAll(imported)
+                            imported.size
+                        }.onSuccess { count -> message = "Restored $count records. Existing records were kept." }
+                         .onFailure { message = "Restore failed: ${it.message ?: "invalid backup file"}" }
+                    }
+                }
 
                 Column(
                     Modifier.fillMaxSize().padding(20.dp),
@@ -45,6 +74,11 @@ class MainActivity : ComponentActivity() {
                     Text("SIM data tracker · Version 0.2.0")
                     Text("Latest recorded balance total: %.2f GB".format(total),
                         style = MaterialTheme.typography.titleLarge)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = { exportLauncher.launch("DataBank-backup.csv") }, modifier = Modifier.weight(1f)) { Text("Export backup") }
+                        OutlinedButton(onClick = { importLauncher.launch(arrayOf("text/*", "application/vnd.ms-excel")) }, modifier = Modifier.weight(1f)) { Text("Restore backup") }
+                    }
+                    Text("Backup stays in a file location you choose. Restore adds records and keeps existing history.")
                     Text("Add a SIM balance (manual entry)")
                     OutlinedTextField(label, { label = it }, label = { Text("SIM label / number nickname") }, modifier = Modifier.fillMaxWidth())
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
