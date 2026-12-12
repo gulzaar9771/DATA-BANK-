@@ -14,12 +14,30 @@ class SimBalanceSummaryTest {
         assertEquals(8.0, totalLatestRecordedGb(rows), 0.000001)
     }
 
-    @Test fun treatsLabelsCaseInsensitively() {
+    @Test fun treatsLabelsAndOperatorsCaseInsensitively() {
         val rows = listOf(
             SimBalance(id = 1, simLabel = "Personal", operator = "Jio", remainingGb = 4.0, recordedAt = 10),
             SimBalance(id = 2, simLabel = "personal", operator = "JIO", remainingGb = 2.0, recordedAt = 20)
         )
         assertEquals(2.0, totalLatestRecordedGb(rows), 0.000001)
+    }
+
+    @Test fun trimsWhitespaceWhenMatchingSimIdentity() {
+        val rows = listOf(
+            SimBalance(id = 1, simLabel = " Personal ", operator = " Jio ", remainingGb = 6.0, recordedAt = 10),
+            SimBalance(id = 2, simLabel = "personal", operator = "jio", remainingGb = 1.5, recordedAt = 20)
+        )
+        assertEquals(1, latestBalanceSnapshots(rows).size)
+        assertEquals(1.5, totalLatestRecordedGb(rows), 0.000001)
+    }
+
+    @Test fun sameLabelOnDifferentOperatorsRemainsSeparate() {
+        val rows = listOf(
+            SimBalance(id = 1, simLabel = "Primary", operator = "Jio", remainingGb = 4.0, recordedAt = 10),
+            SimBalance(id = 2, simLabel = "Primary", operator = "Airtel", remainingGb = 3.0, recordedAt = 20)
+        )
+        assertEquals(2, latestBalanceSnapshots(rows).size)
+        assertEquals(7.0, totalLatestRecordedGb(rows), 0.000001)
     }
 
     @Test fun emptyHistoryTotalsZero() {
