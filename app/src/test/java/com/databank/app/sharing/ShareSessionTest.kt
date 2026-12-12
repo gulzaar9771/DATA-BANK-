@@ -14,7 +14,9 @@ class ShareSessionTest {
             createdAt = 100L,
             expiresAt = expiresAt
         )!!
-        return transitionShareRequest(pending, ShareRequestAction.ACCEPT, 200L)!!
+        return transitionShareRequest(
+            pending, ShareRequestAction.ACCEPT, "receiver", 200L
+        )!!
     }
 
     private fun session(expiresAt: Long = 2_000L) =
@@ -64,11 +66,14 @@ class ShareSessionTest {
         assertNull(recordTransferredBytes(expired, 1L, 1_001L))
     }
 
-    @Test fun senderCanRevokeAnActiveSessionImmediately() {
-        val revoked = revokeShareSession(session())!!
+    @Test fun onlyDataOwnerCanRevokeAnActiveSessionImmediately() {
+        val active = session()
+        assertNull(revokeShareSession(active, "receiver"))
+        assertNull(revokeShareSession(active, "unknown-device"))
+        val revoked = revokeShareSession(active, "sender")!!
         assertEquals(ShareSessionStatus.REVOKED, revoked.status)
         assertNull(recordTransferredBytes(revoked, 1L, 400L))
-        assertNull(revokeShareSession(revoked))
+        assertNull(revokeShareSession(revoked, "sender"))
     }
 
     @Test fun rejectsZeroAndNegativeAccountingUpdates() {

@@ -45,15 +45,25 @@ fun createShareRequest(
 }
 
 /**
- * Returns null for an invalid action/time. Pending requests expire at the
- * expiry boundary. An accepted request can only be revoked by its owner.
+ * Applies an action only when it comes from the device authorized to perform it.
+ * The receiver accepts/rejects; the sender (data owner) may revoke an accepted request.
+ * Pending requests expire at the expiry boundary.
  */
 fun transitionShareRequest(
     request: ShareRequest,
     action: ShareRequestAction,
+    actorDeviceId: String,
     now: Long
 ): ShareRequest? {
-    if (now < request.createdAt || now < 0L) return null
+    if (actorDeviceId.isBlank() || now < request.createdAt || now < 0L) return null
+
+    val actorIsAuthorized = when (action) {
+        ShareRequestAction.ACCEPT, ShareRequestAction.REJECT ->
+            actorDeviceId == request.receiverDeviceId
+        ShareRequestAction.REVOKE ->
+            actorDeviceId == request.senderDeviceId
+    }
+    if (!actorIsAuthorized) return null
 
     if (request.status == ShareRequestStatus.PENDING && now >= request.expiresAt) {
         return request.copy(status = ShareRequestStatus.EXPIRED)
