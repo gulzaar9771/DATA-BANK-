@@ -44,31 +44,62 @@ object BalanceBackupCsv {
         val rows = mutableListOf<List<String>>()
         var row = mutableListOf<String>()
         val field = StringBuilder()
-        var quoted = false
+        var inQuotes = false
+        var afterQuote = false
+        var atFieldStart = true
+
+        fun finishField() {
+            row.add(field.toString())
+            field.setLength(0)
+            atFieldStart = true
+            afterQuote = false
+        }
+
+        fun finishRow() {
+            finishField()
+            if (row.any { it.isNotEmpty() }) rows.add(row)
+            row = mutableListOf()
+        }
+
         var i = 0
         while (i < input.length) {
             val c = input[i]
-            when {
-                quoted && c == '"' && i + 1 < input.length && input[i + 1] == '"' -> {
-                    field.append('"'); i++
+            if (inQuotes) {
+                if (c == '"') {
+                    if (i + 1 < input.length && input[i + 1] == '"') {
+                        field.append('"')
+                        i++
+                    } else {
+                        inQuotes = false
+                        afterQuote = true
+                    }
+                } else {
+                    field.append(c)
                 }
-                c == '"' -> quoted = !quoted
-                !quoted && c == ',' -> { row.add(field.toString()); field.setLength(0) }
-                !quoted && (c == '\n' || c == '\r') -> {
-                    row.add(field.toString()); field.setLength(0)
-                    if (row.any { it.isNotEmpty() }) rows.add(row)
-                    row = mutableListOf()
-                    if (c == '\r' && i + 1 < input.length && input[i + 1] == '\n') i++
+            } else {
+                when (c) {
+                    ',' -> finishField()
+                    '\n', '\r' -> {
+                        finishRow()
+                        if (c == '\r' && i + 1 < input.length && input[i + 1] == '\n') i++
+                    }
+                    '"' -> {
+                        require(atFieldStart && !afterQuote) { "Backup file contains an unexpected quote." }
+                        inQuotes = true
+                        atFieldStart = false
+                    }
+                    else -> {
+                        require(!afterQuote) { "Unexpected text after a quoted CSV field." }
+                        field.append(c)
+                        atFieldStart = false
+                    }
                 }
-                else -> field.append(c)
             }
             i++
         }
-        require(!quoted) { "Backup file has an unfinished quoted field." }
-        if (field.isNotEmpty() || row.isNotEmpty()) {
-            row.add(field.toString())
-            if (row.any { it.isNotEmpty() }) rows.add(row)
-        }
+
+        require(!inQuotes) { "Backup file has an unfinished quoted field." }
+        if (afterQuote || field.isNotEmpty() || row.isNotEmpty()) finishRow()
         return rows
     }
 }
