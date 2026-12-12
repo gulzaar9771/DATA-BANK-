@@ -63,9 +63,23 @@ class MainActivity : ComponentActivity() {
                                 contentResolver.openInputStream(uri)?.bufferedReader()?.use { BalanceBackupCsv.decode(it.readText()) }
                                     ?: error("Could not read the selected backup file.")
                             }
-                            db.simBalanceDao().insertAll(imported)
-                            imported.size
-                        }.onSuccess { count -> message = "Restored $count records. Existing records were kept." }
+                            var added = 0
+                            var duplicates = 0
+                            imported.forEach { item ->
+                                val exists = db.simBalanceDao().hasExactSnapshot(
+                                    item.simLabel, item.operator, item.remainingGb, item.recordedAt
+                                )
+                                if (exists) {
+                                    duplicates++
+                                } else {
+                                    db.simBalanceDao().insert(item)
+                                    added++
+                                }
+                            }
+                            added to duplicates
+                        }.onSuccess { (added, duplicates) ->
+                            message = "Restore complete: $added new records added; $duplicates exact duplicates skipped."
+                        }
                          .onFailure { message = "Restore failed: ${it.message ?: "invalid backup file"}" }
                     }
                 }
@@ -135,7 +149,7 @@ class MainActivity : ComponentActivity() {
                         OutlinedButton(onClick = { exportLauncher.launch("DataBank-backup.csv") }, modifier = Modifier.weight(1f)) { Text("Export backup") }
                         OutlinedButton(onClick = { importLauncher.launch(arrayOf("text/*", "application/vnd.ms-excel")) }, modifier = Modifier.weight(1f)) { Text("Restore backup") }
                     }
-                    Text("Backup stays in a file location you choose. Restore adds records and keeps existing history.")
+                    Text("Backup stays in a file location you choose. Restore keeps existing history and skips exact duplicate snapshots.")
                     Text("Add a SIM balance (manual entry)")
                     OutlinedTextField(label, { label = it }, label = { Text("SIM label / number nickname") }, modifier = Modifier.fillMaxWidth())
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
