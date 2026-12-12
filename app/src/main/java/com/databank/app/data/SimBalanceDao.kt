@@ -13,6 +13,9 @@ interface SimBalanceDao {
     @Insert
     suspend fun insert(balance: SimBalance)
 
+    @Insert
+    suspend fun insertAll(balances: List<SimBalance>)
+
     @Query("DELETE FROM sim_balances WHERE id = :id")
     suspend fun deleteById(id: Long)
 }
