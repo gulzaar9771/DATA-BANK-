@@ -1,11 +1,15 @@
 package com.databank.app.data
 
+import java.io.InputStream
+import java.io.InputStreamReader
+
 /**
  * Portable, versioned CSV backup for SIM balance history.
  * Imported rows receive fresh Room IDs; original timestamps are preserved.
  */
 object BalanceBackupCsv {
     private const val HEADER = "databank_backup_v1,simLabel,operator,remainingGb,recordedAt"
+    private const val MAX_BACKUP_CHARS = 5_000_000
 
     fun encode(records: List<SimBalance>): String = buildString {
         appendLine(HEADER)
@@ -17,8 +21,23 @@ object BalanceBackupCsv {
         }
     }
 
+    /** Reads a backup with a hard limit before allocating the complete file in memory. */
+    fun decode(input: InputStream): List<SimBalance> {
+        val content = StringBuilder()
+        InputStreamReader(input, Charsets.UTF_8).use { reader ->
+            val buffer = CharArray(8192)
+            while (true) {
+                val count = reader.read(buffer)
+                if (count < 0) break
+                require(content.length + count <= MAX_BACKUP_CHARS) { "Backup file is too large." }
+                content.append(buffer, 0, count)
+            }
+        }
+        return decode(content.toString())
+    }
+
     fun decode(content: String): List<SimBalance> {
-        require(content.length <= 5_000_000) { "Backup file is too large." }
+        require(content.length <= MAX_BACKUP_CHARS) { "Backup file is too large." }
         val rows = parseRows(content)
         require(rows.isNotEmpty() && rows.first() == listOf(
             "databank_backup_v1", "simLabel", "operator", "remainingGb", "recordedAt"
