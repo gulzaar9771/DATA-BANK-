@@ -122,3 +122,23 @@ object BalanceBackupCsv {
         return rows
     }
 }
+
+
+/** Returns only snapshots not already present, including duplicates within the imported file. */
+fun recordsToRestore(existing: List<SimBalance>, imported: List<SimBalance>): List<SimBalance> {
+    data class SnapshotKey(
+        val label: String,
+        val operator: String,
+        val remainingGb: Double,
+        val recordedAt: Long
+    )
+    fun SimBalance.key() = SnapshotKey(
+        simLabel.trim().lowercase(),
+        operator.trim().lowercase(),
+        remainingGb,
+        recordedAt
+    )
+
+    val known = existing.mapTo(mutableSetOf()) { it.key() }
+    return imported.filter { record -> known.add(record.key()) }
+}
