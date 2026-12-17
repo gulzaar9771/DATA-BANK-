@@ -1,6 +1,8 @@
 package com.databank.app
 
 import android.os.Bundle
+import android.content.Intent
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -138,6 +140,30 @@ class MainActivity : ComponentActivity() {
                 ) {
                     Text("DataBank", style = MaterialTheme.typography.headlineMedium)
                     Text("SIM data tracker · Version 0.2.0")
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(
+                            Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text("Share internet nearby", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                "DataBank can open Android wireless settings so you can turn on your phone's built-in hotspot yourself. This shares your current mobile connection; it does not save unused GB or transfer a carrier balance.",
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                            Button(
+                                onClick = {
+                                    startActivity(Intent(Settings.ACTION_WIRELESS_SETTINGS))
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("Open Wi-Fi / Hotspot settings")
+                            }
+                            Text(
+                                "Use your phone's Hotspot / Tethering control and check your carrier plan. Turn it off when finished.",
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                    }
                     Text("Latest recorded balance total: %.2f GB".format(total),
                         style = MaterialTheme.typography.titleLarge)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
